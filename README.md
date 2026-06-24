@@ -1,19 +1,21 @@
-# 🚗 City Drive
+# 🚗 City Drive 3D
 
-Ein kleines Fahrspiel im Browser: Fahr mit (mehr oder weniger) realistischen Autos
-durch eine Stadt, sammle **Coins**, weiche **Hindernissen** aus und erreiche das
-**Ziel**. Mit deinen Coins kaufst du in der **Garage** bessere und schnellere Autos.
+Ein **3D**-Fahrspiel im Browser (mit [Three.js](https://threejs.org/)): Fahr mit
+verschiedenen Autos durch eine Stadt, sammle **Coins**, weiche **Hindernissen** und
+**anderem Verkehr** aus und erreiche das **Ziel**. Mit deinen Coins kaufst du in der
+**Garage** bessere und schnellere Autos. Die Kamera folgt dem Auto von hinten.
 
 ## Spielen
 
-Einfach `index.html` im Browser öffnen – keine Installation, kein Build nötig.
-
-Oder lokal über einen kleinen Webserver:
+Three.js wird per CDN geladen, daher am besten über einen kleinen Webserver starten
+(nicht per `file://`, sonst blockiert der Browser ggf. das ES-Modul):
 
 ```bash
 python3 -m http.server 8000
 # dann http://localhost:8000 öffnen
 ```
+
+Eine Internetverbindung wird beim ersten Laden für das Three.js-CDN benötigt.
 
 ## Steuerung
 
@@ -29,16 +31,18 @@ Auf dem Handy gibt es Touch-Buttons.
 
 ## Features
 
+- **Echtes 3D** mit Three.js: 3D-Gebäude, Schatten, Chase-Kamera hinter dem Auto
 - **Fahrphysik** mit Beschleunigung, Reibung, Grip und Drift (Handbremse)
-- **Stadt** mit Straßenraster, Gebäuden (Kollision) und Parks
+- **Stadt** mit Straßenraster, Hochhäusern (Kollision) und Parks mit Bäumen
+- **Anderer Verkehr**: KI-Autos fahren durch die Stadt und biegen an Kreuzungen ab
 - **Coins** einsammeln (+5), Hindernisse (Pylonen & Barrieren) bremsen dich aus
-- **Ziel** erreichen für Bonus (+50) – danach erscheint ein neues Ziel
+- **Ziel** mit Lichtsäule erreichen für Bonus (+50) – danach erscheint ein neues Ziel
 - **Garage** mit 6 Autos: Käfer, Stadt-Kombi, Hot Hatch, Muscle Car, Sportwagen, Supersportler
-- **Minimap** zeigt Auto, Coins und Ziel
+- **Minimap** zeigt Auto, Coins, Verkehr und Ziel
 - **Speicherstand** (Coins & gekaufte Autos) wird lokal im Browser gespeichert
 
 ## Dateien
 
-- `index.html` – Aufbau & HUD
-- `style.css` – Optik
-- `game.js` – Spiellogik, Physik, Rendering, Garage
+- `index.html` – Aufbau, HUD & Three.js-Importmap
+- `style.css` – Optik der Overlays/HUD
+- `game3d.js` – 3D-Szene, Physik, Verkehr, Garage
