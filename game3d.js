@@ -18,20 +18,20 @@ const GRID = 10;          // Stadt = GRID x GRID Kacheln
 const WORLD = TILE * GRID; // Weltgröße
 const LANE = ROAD / 4;    // Spur-Versatz (rechts fahren)
 
-/* ---------- Auto-Katalog ---------- */
+/* ---------- Auto-Katalog (topSpeed in Welt-Einheiten/s; km/h ≈ ×3.6) ---------- */
 const CARS = [
   { id: "kaefer",   name: "Käfer",         color: 0x6fa8dc, price: 0,
-    topSpeed: 30, accel: 16, grip: 9,  handling: 1.8 },
+    topSpeed: 61,  accel: 26, grip: 9,  handling: 1.8 },   // ~220 km/h
   { id: "kombi",    name: "Stadt-Kombi",   color: 0x9fc95e, price: 120,
-    topSpeed: 35, accel: 18, grip: 9,  handling: 1.9 },
+    topSpeed: 72,  accel: 30, grip: 9,  handling: 1.9 },   // ~260 km/h
   { id: "hothatch", name: "Hot Hatch",     color: 0xffb84d, price: 320,
-    topSpeed: 42, accel: 22, grip: 10, handling: 2.2 },
+    topSpeed: 89,  accel: 36, grip: 10, handling: 2.2 },   // ~320 km/h
   { id: "muscle",   name: "Muscle Car",    color: 0xe8554e, price: 650,
-    topSpeed: 52, accel: 28, grip: 8,  handling: 2.0 },
+    topSpeed: 106, accel: 44, grip: 8,  handling: 2.0 },   // ~380 km/h
   { id: "sport",    name: "Sportwagen",    color: 0xb06bff, price: 1100,
-    topSpeed: 60, accel: 32, grip: 11, handling: 2.5 },
+    topSpeed: 122, accel: 52, grip: 11, handling: 2.5 },   // ~440 km/h
   { id: "super",    name: "Supersportler", color: 0x33e6c0, price: 2000,
-    topSpeed: 72, accel: 38, grip: 12, handling: 2.7 },
+    topSpeed: 139, accel: 60, grip: 12, handling: 2.7 },   // ~500 km/h
 ];
 
 /* ---------- Persistenter Speicherstand ---------- */
@@ -805,8 +805,8 @@ function openGarage() {
       <div class="car-info">
         <div class="cname">${def.name}</div>
         <div class="car-stats">
-          ${stat("Speed", def.topSpeed, 72)}
-          ${stat("Beschl.", def.accel, 38)}
+          ${stat("Speed", def.topSpeed, 139)}
+          ${stat("Beschl.", def.accel, 60)}
           ${stat("Handling", def.handling, 2.7)}
         </div>
       </div>
