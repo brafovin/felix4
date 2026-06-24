@@ -22,15 +22,15 @@ const LANE = ROAD / 4;    // Spur-Versatz (rechts fahren)
 const CARS = [
   { id: "kaefer",   name: "Käfer",         color: 0x6fa8dc, price: 0,
     topSpeed: 61,  accel: 26, grip: 9,  handling: 1.8 },   // ~220 km/h
-  { id: "kombi",    name: "Stadt-Kombi",   color: 0x9fc95e, price: 120,
+  { id: "kombi",    name: "Stadt-Kombi",   color: 0x9fc95e, price: 50,
     topSpeed: 72,  accel: 30, grip: 9,  handling: 1.9 },   // ~260 km/h
-  { id: "hothatch", name: "Hot Hatch",     color: 0xffb84d, price: 320,
+  { id: "hothatch", name: "Hot Hatch",     color: 0xffb84d, price: 120,
     topSpeed: 89,  accel: 36, grip: 10, handling: 2.2 },   // ~320 km/h
-  { id: "muscle",   name: "Muscle Car",    color: 0xe8554e, price: 650,
+  { id: "muscle",   name: "Muscle Car",    color: 0xe8554e, price: 240,
     topSpeed: 106, accel: 44, grip: 8,  handling: 2.0 },   // ~380 km/h
-  { id: "sport",    name: "Sportwagen",    color: 0xb06bff, price: 1100,
+  { id: "sport",    name: "Sportwagen",    color: 0xb06bff, price: 420,
     topSpeed: 122, accel: 52, grip: 11, handling: 2.5 },   // ~440 km/h
-  { id: "super",    name: "Supersportler", color: 0x33e6c0, price: 2000,
+  { id: "super",    name: "Supersportler", color: 0x33e6c0, price: 700,
     topSpeed: 139, accel: 60, grip: 12, handling: 2.7 },   // ~500 km/h
 ];
 
@@ -38,16 +38,16 @@ const CARS = [
 const SHOP_ITEMS = [
   { id: "speed", name: "Motor-Tuning", icon: "⚙️", max: 5,
     desc: "+8 % Topspeed & Beschleunigung pro Stufe",
-    price: (lvl) => 150 + lvl * 150 },
+    price: (lvl) => 50 + lvl * 50 },
   { id: "grip", name: "Sport-Reifen", icon: "🛞", max: 5,
     desc: "+10 % Grip pro Stufe – weniger rutschen",
-    price: (lvl) => 120 + lvl * 120 },
+    price: (lvl) => 40 + lvl * 40 },
   { id: "magnet", name: "Coin-Magnet", icon: "🧲", max: 3,
     desc: "Größerer Einsammel-Radius für Coins",
-    price: (lvl) => 200 + lvl * 200 },
+    price: (lvl) => 70 + lvl * 70 },
   { id: "nitro", name: "Nitro-Boost", icon: "🔥", max: 1, toggle: true,
     desc: "Schub mit Shift / N-Taste (verbraucht & füllt sich)",
-    price: () => 500 },
+    price: () => 150 },
 ];
 
 /* Effektive Auto-Werte inkl. gekaufter Upgrades */
