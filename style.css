@@ -38,6 +38,58 @@ html, body {
 #coins-box { color: #ffd84d; }
 #goal-box { color: #6ee7ff; }
 
+/* ---------- Menü-Buttons ---------- */
+#menu-buttons {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  gap: 8px;
+  z-index: 10;
+}
+.menu-btn {
+  background: rgba(15, 18, 22, 0.78);
+  border: 1px solid rgba(255,255,255,0.15);
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+}
+.menu-btn:hover { background: rgba(47,107,255,0.7); }
+
+/* ---------- Nitro-HUD ---------- */
+#nitro-hud {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #6ee7ff;
+  z-index: 10;
+}
+#nitro-hud.hidden { display: none; }
+.nitro-bar {
+  width: 160px;
+  height: 12px;
+  background: rgba(15,18,22,0.8);
+  border: 1px solid rgba(255,255,255,0.2);
+  border-radius: 7px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+#nitro-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #2f6bff, #6ee7ff);
+  transition: width 0.08s linear;
+}
+.tbtn-nitro { background: rgba(47,107,255,0.55); }
+
 /* ---------- Minimap ---------- */
 #minimap {
   position: absolute;

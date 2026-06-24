@@ -25,7 +25,9 @@ Eine Internetverbindung wird beim ersten Laden für das Three.js-CDN benötigt.
 | `S` / `↓` | Bremsen / Rückwärts |
 | `A` `D` / `←` `→` | Lenken |
 | `Leertaste` | Handbremse (Drift) |
-| `G` | Garage öffnen / schließen |
+| `G` | Garage (Autos kaufen) öffnen / schließen |
+| `T` | Tuning-Shop (Upgrades) öffnen / schließen |
+| `Shift` / `N` | Nitro-Boost (nach Kauf im Shop) |
 
 Auf dem Handy gibt es Touch-Buttons.
 
@@ -40,6 +42,8 @@ Auf dem Handy gibt es Touch-Buttons.
 - **Coins** einsammeln (+5), Hindernisse (Pylonen & Barrieren) bremsen dich aus
 - **Ziel** mit Lichtsäule erreichen für Bonus (+50) – danach erscheint ein neues Ziel
 - **Garage** mit 6 Autos: Käfer, Stadt-Kombi, Hot Hatch, Muscle Car, Sportwagen, Supersportler
+- **Tuning-Shop** (Taste `T`): Coins gegen Upgrades eintauschen – Motor-Tuning (Topspeed),
+  Sport-Reifen (Grip), Coin-Magnet (größerer Einsammel-Radius) und Nitro-Boost (`Shift`/`N`)
 - **Minimap** zeigt Auto, Coins, Verkehr und Ziel
 - **Speicherstand** (Coins & gekaufte Autos) wird lokal im Browser gespeichert
 

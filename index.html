@@ -18,16 +18,39 @@
       <div class="hud-box" id="goal-box">🎯 <span id="goal-dist">0</span> m</div>
     </div>
 
+    <!-- Menü-Buttons (klick-/touch-bar) -->
+    <div id="menu-buttons">
+      <button id="open-garage-btn" class="menu-btn">🏁 Garage</button>
+      <button id="open-shop-btn" class="menu-btn">🛒 Shop</button>
+    </div>
+
+    <!-- Nitro-Anzeige -->
+    <div id="nitro-hud" class="hidden">
+      <span>NITRO</span>
+      <div class="nitro-bar"><div id="nitro-fill"></div></div>
+    </div>
+
     <!-- Minimap -->
     <canvas id="minimap"></canvas>
 
-    <!-- Garage / Shop -->
+    <!-- Garage / Auto-Shop -->
     <div id="garage" class="overlay hidden">
       <div class="panel">
         <h1>🏁 Garage</h1>
         <p class="balance">Dein Guthaben: <strong>🪙 <span id="garage-coins">0</span></strong></p>
         <div id="car-list"></div>
         <button id="close-garage" class="btn">Weiterfahren (G)</button>
+      </div>
+    </div>
+
+    <!-- Tuning-Shop -->
+    <div id="shop" class="overlay hidden">
+      <div class="panel">
+        <h1>🛒 Tuning-Shop</h1>
+        <p>Gib deine 🪙 Coins für Upgrades aus, die für alle deine Autos gelten.</p>
+        <p class="balance">Dein Guthaben: <strong>🪙 <span id="shop-coins">0</span></strong></p>
+        <div id="shop-list"></div>
+        <button id="close-shop" class="btn">Weiterfahren (T)</button>
       </div>
     </div>
 
@@ -43,7 +66,9 @@
           <div><span class="key">S</span> / <span class="key">↓</span> Bremse / Rückwärts</div>
           <div><span class="key">A</span> <span class="key">D</span> / <span class="key">←</span> <span class="key">→</span> Lenken</div>
           <div><span class="key">Leertaste</span> Handbremse</div>
-          <div><span class="key">G</span> Garage öffnen</div>
+          <div><span class="key">Shift</span> Nitro (im Shop kaufbar)</div>
+          <div><span class="key">G</span> Garage (Autos)</div>
+          <div><span class="key">T</span> Tuning-Shop</div>
         </div>
         <button id="start-btn" class="btn">Los geht's!</button>
       </div>
@@ -59,6 +84,7 @@
         <button class="tbtn" data-key="right">▶</button>
       </div>
       <div class="touch-right">
+        <button class="tbtn tbtn-nitro" data-key="nitro">N</button>
         <button class="tbtn" data-key="up">▲</button>
         <button class="tbtn" data-key="down">▼</button>
       </div>

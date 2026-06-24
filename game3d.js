@@ -34,18 +34,44 @@ const CARS = [
     topSpeed: 139, accel: 60, grip: 12, handling: 2.7 },   // ~500 km/h
 ];
 
+/* ---------- Tuning-Shop: Upgrades, die für alle Autos gelten ---------- */
+const SHOP_ITEMS = [
+  { id: "speed", name: "Motor-Tuning", icon: "⚙️", max: 5,
+    desc: "+8 % Topspeed & Beschleunigung pro Stufe",
+    price: (lvl) => 150 + lvl * 150 },
+  { id: "grip", name: "Sport-Reifen", icon: "🛞", max: 5,
+    desc: "+10 % Grip pro Stufe – weniger rutschen",
+    price: (lvl) => 120 + lvl * 120 },
+  { id: "magnet", name: "Coin-Magnet", icon: "🧲", max: 3,
+    desc: "Größerer Einsammel-Radius für Coins",
+    price: (lvl) => 200 + lvl * 200 },
+  { id: "nitro", name: "Nitro-Boost", icon: "🔥", max: 1, toggle: true,
+    desc: "Schub mit Shift / N-Taste (verbraucht & füllt sich)",
+    price: () => 500 },
+];
+
+/* Effektive Auto-Werte inkl. gekaufter Upgrades */
+function effSpeed(def) { return def.topSpeed * (1 + 0.08 * state.upgrades.speed); }
+function effAccel(def) { return def.accel * (1 + 0.08 * state.upgrades.speed); }
+function effGrip(def) { return def.grip * (1 + 0.10 * state.upgrades.grip); }
+function pickupRadius() { return 2.6 + state.upgrades.magnet * 2.5; }
+
 /* ---------- Persistenter Speicherstand ---------- */
 const SAVE_KEY = "citydrive3d.save.v1";
+const DEFAULT_UPGRADES = { speed: 0, grip: 0, magnet: 0, nitro: false };
 function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (s && typeof s.coins === "number" && Array.isArray(s.owned)) return s;
+    if (s && typeof s.coins === "number" && Array.isArray(s.owned)) {
+      s.upgrades = Object.assign({}, DEFAULT_UPGRADES, s.upgrades || {});
+      return s;
+    }
   } catch (e) {}
-  return { coins: 0, owned: ["kaefer"], current: "kaefer" };
+  return { coins: 0, owned: ["kaefer"], current: "kaefer", upgrades: { ...DEFAULT_UPGRADES } };
 }
 function persist() {
   localStorage.setItem(SAVE_KEY, JSON.stringify({
-    coins: state.coins, owned: state.owned, current: state.current,
+    coins: state.coins, owned: state.owned, current: state.current, upgrades: state.upgrades,
   }));
 }
 
@@ -55,6 +81,8 @@ const state = {
   coins: save.coins,
   owned: save.owned,
   current: save.current,
+  upgrades: save.upgrades,
+  nitroTank: 1,        // 0..1 (füllt sich, wird beim Boosten verbraucht)
   running: false,
   car: null,
   coinsField: [],
@@ -585,18 +613,29 @@ function updateCar(dt) {
   if (keys["KeyD"] || keys["ArrowRight"] || keys["touch-right"]) steer -= 1;
   const handbrake = keys["Space"] ? 1 : 0;
 
+  // effektive Werte inkl. Upgrades
+  const topSpeed = effSpeed(d), accel = effAccel(d), gripVal = effGrip(d);
+
+  // Nitro: nur wenn gekauft, Taste gedrückt und Tank vorhanden
+  const wantNitro = (keys["ShiftLeft"] || keys["ShiftRight"] || keys["touch-nitro"]) ? 1 : 0;
+  const nitroOn = state.upgrades.nitro && wantNitro && state.nitroTank > 0.02;
+  if (nitroOn) { state.nitroTank = Math.max(0, state.nitroTank - dt * 0.45); }
+  else if (state.upgrades.nitro) { state.nitroTank = Math.min(1, state.nitroTank + dt * 0.18); }
+  const boost = nitroOn ? 1 : 0;
+
   // Vorwärtsrichtung (yaw=0 → +z)
   const fx = Math.sin(car.yaw), fz = Math.cos(car.yaw);
   let vel = car.vx * fx + car.vz * fz;
 
-  if (throttle) vel += d.accel * dt;
+  if (throttle) vel += accel * (1 + boost * 1.2) * dt;
   if (brake) {
-    if (vel > 1) vel -= d.accel * 1.6 * dt;
-    else vel -= d.accel * 0.7 * dt;
+    if (vel > 1) vel -= accel * 1.6 * dt;
+    else vel -= accel * 0.7 * dt;
   }
-  if (!throttle && !brake) vel *= (1 - 0.7 * dt);
+  if (!throttle && !brake && !boost) vel *= (1 - 0.7 * dt);
   if (handbrake) vel *= (1 - 1.4 * dt);
-  vel = Math.max(-d.topSpeed * 0.4, Math.min(d.topSpeed, vel));
+  const cap = topSpeed * (1 + boost * 0.35);
+  vel = Math.max(-topSpeed * 0.4, Math.min(cap, vel));
 
   // Lenken (abhängig vom Tempo, beim Rückwärtsfahren invertiert)
   const speedRamp = Math.min(1, Math.abs(vel) / 6);
@@ -605,7 +644,7 @@ function updateCar(dt) {
   // gewünschte Geschwindigkeit entlang neuer Richtung + Grip (Drift)
   const nfx = Math.sin(car.yaw), nfz = Math.cos(car.yaw);
   const desVx = nfx * vel, desVz = nfz * vel;
-  const grip = Math.min(1, (handbrake ? d.grip * 0.35 : d.grip) * dt);
+  const grip = Math.min(1, (handbrake ? gripVal * 0.35 : gripVal) * dt);
   car.vx += (desVx - car.vx) * grip;
   car.vz += (desVz - car.vz) * grip;
 
@@ -680,9 +719,10 @@ function updateCamera(dt) {
 let toastTimer = 0;
 function checkPickups() {
   const car = state.car;
+  const grab = pickupRadius();
   for (const c of state.coinsField) {
     if (c.got) continue;
-    if (Math.hypot(car.x - c.x, car.z - c.z) < 2.6) {
+    if (Math.hypot(car.x - c.x, car.z - c.z) < grab) {
       c.got = true;
       c.mesh.visible = false;
       state.coins += 5;
@@ -745,6 +785,14 @@ function updateHUD() {
   document.getElementById("car-name").textContent = car.def.name;
   const gd = state.goal ? Math.round(Math.hypot(car.x - state.goal.x, car.z - state.goal.z)) : 0;
   document.getElementById("goal-dist").textContent = gd;
+
+  const nh = document.getElementById("nitro-hud");
+  if (state.upgrades.nitro) {
+    nh.classList.remove("hidden");
+    document.getElementById("nitro-fill").style.width = (state.nitroTank * 100) + "%";
+  } else {
+    nh.classList.add("hidden");
+  }
 }
 
 /* =========================================================================
@@ -788,6 +836,7 @@ function animate() {
    ========================================================================= */
 function openGarage() {
   state.running = false;
+  document.getElementById("shop").classList.add("hidden");
   document.getElementById("garage-coins").textContent = state.coins;
   const list = document.getElementById("car-list");
   list.innerHTML = "";
@@ -842,6 +891,66 @@ function closeGarage() {
   document.getElementById("garage").classList.add("hidden");
   const def = CARS.find(c => c.id === state.current) || CARS[0];
   setPlayerMesh(def);
+  resumeGame();
+}
+
+/* ---------- Tuning-Shop ---------- */
+function openShop() {
+  state.running = false;
+  document.getElementById("garage").classList.add("hidden");
+  document.getElementById("shop-coins").textContent = state.coins;
+  const list = document.getElementById("shop-list");
+  list.innerHTML = "";
+
+  for (const item of SHOP_ITEMS) {
+    const card = document.createElement("div");
+    card.className = "car-card owned";
+    const lvl = item.toggle ? (state.upgrades[item.id] ? 1 : 0) : state.upgrades[item.id];
+    const maxed = lvl >= item.max;
+    // Stufen-Anzeige
+    let dots = "";
+    if (!item.toggle) {
+      dots = `<div class="car-stats"><span>Stufe <b>${"▮".repeat(lvl).padEnd(item.max, "▯")}</b> ${lvl}/${item.max}</span></div>`;
+    }
+    card.innerHTML = `
+      <div class="car-swatch" style="background:#222;display:flex;align-items:center;justify-content:center;font-size:24px">${item.icon}</div>
+      <div class="car-info">
+        <div class="cname">${item.name}</div>
+        <div class="car-stats"><span>${item.desc}</span></div>
+        ${dots}
+      </div>
+      <div class="car-action"></div>`;
+    const action = card.querySelector(".car-action");
+    if (maxed) {
+      action.innerHTML = item.toggle ? `<span class="tag owned">Gekauft</span>` : `<span class="tag active">MAX</span>`;
+    } else {
+      const price = item.price(lvl);
+      const b = document.createElement("button");
+      b.innerHTML = `${item.toggle ? "Kaufen" : "Upgrade"} <span class="price">🪙 ${price}</span>`;
+      b.disabled = state.coins < price;
+      b.onclick = () => {
+        if (state.coins < price) return;
+        state.coins -= price;
+        if (item.toggle) state.upgrades[item.id] = true;
+        else state.upgrades[item.id] = lvl + 1;
+        persist();
+        openShop();
+      };
+      action.appendChild(b);
+    }
+    list.appendChild(card);
+  }
+  document.getElementById("shop").classList.remove("hidden");
+}
+
+function closeShop() {
+  document.getElementById("shop").classList.add("hidden");
+  resumeGame();
+}
+
+/* Spiel nach einem Menü fortsetzen */
+function resumeGame() {
+  if (state.running) return;
   state.running = true;
   clock.getDelta();
   animate();
@@ -850,13 +959,24 @@ function closeGarage() {
 /* =========================================================================
    Eingabe
    ========================================================================= */
+function startHidden() { return document.getElementById("start").classList.contains("hidden"); }
+function garageOpen() { return !document.getElementById("garage").classList.contains("hidden"); }
+function shopOpen() { return !document.getElementById("shop").classList.contains("hidden"); }
+
 window.addEventListener("keydown", (e) => {
   if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(e.code)) e.preventDefault();
+  if (!startHidden()) { keys[e.code] = true; return; } // noch im Startmenü
   if (e.code === "KeyG") {
-    const garageHidden = document.getElementById("garage").classList.contains("hidden");
-    const startHidden = document.getElementById("start").classList.contains("hidden");
-    if (state.running) { openGarage(); return; }
-    if (!garageHidden && startHidden) { closeGarage(); return; }
+    if (garageOpen()) closeGarage();
+    else if (shopOpen()) { closeShop(); openGarage(); }
+    else openGarage();
+    return;
+  }
+  if (e.code === "KeyT") {
+    if (shopOpen()) closeShop();
+    else if (garageOpen()) { closeGarage(); openShop(); }
+    else openShop();
+    return;
   }
   keys[e.code] = true;
 });
@@ -874,6 +994,15 @@ document.getElementById("start-btn").onclick = () => {
   startGame();
 };
 document.getElementById("close-garage").onclick = closeGarage;
+document.getElementById("close-shop").onclick = closeShop;
+document.getElementById("open-garage-btn").onclick = () => {
+  if (!startHidden()) return;
+  if (garageOpen()) closeGarage(); else { if (shopOpen()) closeShop(); openGarage(); }
+};
+document.getElementById("open-shop-btn").onclick = () => {
+  if (!startHidden()) return;
+  if (shopOpen()) closeShop(); else { if (garageOpen()) closeGarage(); openShop(); }
+};
 
 const isTouch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
 document.querySelectorAll(".tbtn").forEach((btn) => {
