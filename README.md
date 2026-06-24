@@ -32,6 +32,8 @@ Auf dem Handy gibt es Touch-Buttons.
 ## Features
 
 - **Echtes 3D** mit Three.js: 3D-Gebäude, Schatten, Chase-Kamera hinter dem Auto
+- **Hochwertige Grafik**: ACES-Tone-Mapping, Environment-Map-Reflexionen (Autolack/Glas),
+  Verlaufshimmel, Gebäudefassaden mit beleuchteten Fenstern, Gras-/Asphalt-Texturen
 - **Fahrphysik** mit Beschleunigung, Reibung, Grip und Drift (Handbremse)
 - **Stadt** mit Straßenraster, Hochhäusern (Kollision) und Parks mit Bäumen
 - **Anderer Verkehr**: KI-Autos fahren durch die Stadt und biegen an Kreuzungen ab

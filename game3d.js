@@ -9,6 +9,7 @@
    ========================================================================= */
 
 import * as THREE from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 /* ---------- Welt-Konfiguration (Welt-Einheiten ≈ Meter) ---------- */
 const TILE = 44;          // Kachelgröße (Block + Straße)
@@ -74,25 +75,51 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 renderer.domElement.id = "three-canvas";
 renderer.domElement.style.position = "absolute";
 renderer.domElement.style.inset = "0";
 document.getElementById("game-wrap").prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x8ec5e8);
-scene.fog = new THREE.Fog(0x8ec5e8, 120, 280);
+const HORIZON = 0xbcd9ee;
+scene.fog = new THREE.Fog(HORIZON, 150, 320);
+
+/* Environment-Map für realistische Reflexionen (Autolack, Glas, Metall) */
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+/* Verlaufshimmel als Hintergrund */
+function makeSkyTexture() {
+  const c = document.createElement("canvas");
+  c.width = 16; c.height = 256;
+  const g = c.getContext("2d");
+  const grad = g.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0.0, "#2f6db4");
+  grad.addColorStop(0.55, "#7db4e0");
+  grad.addColorStop(1.0, "#cfe6f5");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 16, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+scene.background = makeSkyTexture();
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.5, 1000);
 camera.position.set(0, 20, 30);
 
 /* Licht */
-const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x4a4a44, 0.9);
+const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x55503f, 0.45);
 scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff2d8, 1.1);
-sun.position.set(80, 140, 60);
+const sun = new THREE.DirectionalLight(0xfff1d4, 2.2);
+sun.position.set(90, 150, 70);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.5;
 sun.shadow.camera.near = 10;
 sun.shadow.camera.far = 400;
 const sc = 160;
@@ -109,8 +136,89 @@ scene.add(cityGroup);
 const coinGeo = new THREE.CylinderGeometry(1.3, 1.3, 0.35, 16);
 const coinMat = new THREE.MeshStandardMaterial({ color: 0xffd84d, metalness: 0.7, roughness: 0.3, emissive: 0x6b5200, emissiveIntensity: 0.3 });
 const coneGeo = new THREE.ConeGeometry(1.3, 3, 12);
-const coneMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a });
-const barrierMat = new THREE.MeshStandardMaterial({ color: 0xd23b3b });
+const coneMat = new THREE.MeshStandardMaterial({ color: 0xff7a1a, roughness: 0.6 });
+const barrierMat = new THREE.MeshStandardMaterial({ color: 0xd23b3b, roughness: 0.6 });
+
+/* ---------- Prozedurale Texturen (Canvas) ---------- */
+function makeCanvas(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  return [c, c.getContext("2d")];
+}
+
+// Hausfassade mit Fenstern (kachelbar). Liefert {map, emissiveMap}
+function makeFacade(baseHex, glassHex) {
+  const cols = 6, rows = 8, cell = 32;
+  const [c, g] = makeCanvas(cols * cell, rows * cell);
+  g.fillStyle = baseHex;
+  g.fillRect(0, 0, c.width, c.height);
+  // leichte vertikale Schattierung
+  for (let i = 0; i < 400; i++) {
+    g.fillStyle = `rgba(0,0,0,${Math.random() * 0.04})`;
+    g.fillRect(Math.random() * c.width, Math.random() * c.height, 2, 2);
+  }
+  const [e, eg] = makeCanvas(cols * cell, rows * cell);
+  eg.fillStyle = "#000"; eg.fillRect(0, 0, e.width, e.height);
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const px = x * cell + 6, py = y * cell + 6, w = cell - 12, h = cell - 12;
+      g.fillStyle = glassHex;
+      g.fillRect(px, py, w, h);
+      // Glanzkante
+      g.fillStyle = "rgba(255,255,255,0.12)";
+      g.fillRect(px, py, w, 3);
+      g.fillStyle = "rgba(0,0,0,0.25)";
+      g.fillRect(px, py + h - 3, w, 3);
+      // manche Fenster "beleuchtet"
+      if (Math.random() < 0.22) {
+        eg.fillStyle = "#ffd98a";
+        eg.fillRect(px, py, w, h);
+      }
+    }
+  }
+  const mk = (cv) => { const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t; };
+  return { map: mk(c), emissiveMap: mk(e) };
+}
+
+// Asphalt mit Körnung
+function makeAsphalt() {
+  const [c, g] = makeCanvas(256, 256);
+  g.fillStyle = "#34383e"; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 6000; i++) {
+    const v = Math.random() * 40 - 20;
+    g.fillStyle = `rgba(${128 + v},${130 + v},${136 + v},0.06)`;
+    g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Gras mit Variation
+function makeGrass() {
+  const [c, g] = makeCanvas(256, 256);
+  g.fillStyle = "#3f7a42"; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5000; i++) {
+    const v = Math.random();
+    g.fillStyle = v < 0.5 ? "rgba(40,90,42,0.5)" : "rgba(90,150,80,0.4)";
+    g.fillRect(Math.random() * 256, Math.random() * 256, 3, 3);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const FACADES = [
+  makeFacade("#9aa0a8", "#5b7790"),
+  makeFacade("#b0a596", "#6d7e90"),
+  makeFacade("#8d9b9f", "#4d6b80"),
+  makeFacade("#a89a9a", "#70808f"),
+  makeFacade("#7f8890", "#3f5d72"),
+];
+const ASPHALT_TEX = makeAsphalt();
+const GRASS_TEX = makeGrass();
 
 /* =========================================================================
    Stadt erzeugen
@@ -146,9 +254,11 @@ function buildCity() {
   state.buildings = [];
 
   // Boden (Gras-Untergrund)
+  const grassTex = GRASS_TEX.clone(); grassTex.needsUpdate = true;
+  grassTex.repeat.set((WORLD + 200) / 16, (WORLD + 200) / 16);
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(WORLD + 200, WORLD + 200),
-    new THREE.MeshStandardMaterial({ color: 0x3f6b40 })
+    new THREE.MeshStandardMaterial({ map: grassTex, roughness: 1 })
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(WORLD / 2, -0.05, WORLD / 2);
@@ -156,14 +266,17 @@ function buildCity() {
   cityGroup.add(ground);
 
   // Straßen als ein dunkles Gitter (zwei Sätze von Streifen)
-  const roadMat = new THREE.MeshStandardMaterial({ color: 0x33373d });
+  const mkRoadMat = (rx, ry) => {
+    const t = ASPHALT_TEX.clone(); t.needsUpdate = true; t.repeat.set(rx, ry);
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, metalness: 0.0 });
+  };
   for (let g = 0; g <= GRID; g++) {
-    const v = new THREE.Mesh(new THREE.PlaneGeometry(ROAD, WORLD), roadMat);
+    const v = new THREE.Mesh(new THREE.PlaneGeometry(ROAD, WORLD), mkRoadMat(1, GRID * 3));
     v.rotation.x = -Math.PI / 2;
     v.position.set(g * TILE + ROAD / 2, 0, WORLD / 2);
     v.receiveShadow = true;
     cityGroup.add(v);
-    const h = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, ROAD), roadMat);
+    const h = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, ROAD), mkRoadMat(GRID * 3, 1));
     h.rotation.x = -Math.PI / 2;
     h.position.set(WORLD / 2, 0.001, g * TILE + ROAD / 2);
     h.receiveShadow = true;
@@ -187,7 +300,6 @@ function buildCity() {
   }
 
   // Gebäude
-  const palette = [0x8a8f98, 0x9aa0a8, 0x77828c, 0xa79e93, 0x8d9b86, 0x9d8d8d];
   for (let gx = 0; gx < GRID; gx++) {
     for (let gz = 0; gz < GRID; gz++) {
       const bx = gx * TILE + ROAD / 2 + 2;
@@ -232,11 +344,21 @@ function buildCity() {
           const h = 10 + ((gx * 5 + gz * 3 + c * 2 + r) % 7) * 6;
           const x = bx + c * (cw + gap) + cw / 2;
           const z = bz + r * (cd + gap) + cd / 2;
-          const col = palette[(gx + gz + c + r) % palette.length];
-          const mesh = new THREE.Mesh(
-            new THREE.BoxGeometry(cw, h, cd),
-            new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 })
-          );
+          const fac = FACADES[(gx + gz + c + r) % FACADES.length];
+          // eigene Textur-Instanzen mit passender Fenster-Kachelung
+          const map = fac.map.clone(); map.needsUpdate = true;
+          const emap = fac.emissiveMap.clone(); emap.needsUpdate = true;
+          const rx = Math.max(1, Math.round(cw / 5));
+          const ry = Math.max(2, Math.round(h / 5));
+          map.repeat.set(rx, ry); emap.repeat.set(rx, ry);
+          const wallMat = new THREE.MeshStandardMaterial({
+            map, emissiveMap: emap, emissive: 0xffd98a, emissiveIntensity: 0.35,
+            roughness: 0.7, metalness: 0.05,
+          });
+          // Dach etwas dunkler/rauer
+          const roofMat = new THREE.MeshStandardMaterial({ color: 0x55585e, roughness: 0.95 });
+          const mats = [wallMat, wallMat, roofMat, roofMat, wallMat, wallMat];
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(cw, h, cd), mats);
           mesh.position.set(x, h / 2, z);
           mesh.castShadow = true;
           mesh.receiveShadow = true;
@@ -251,34 +373,49 @@ function buildCity() {
 /* =========================================================================
    Auto-Modell (Three.js Group)
    ========================================================================= */
+const wheelGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.4, 16);
+const tireMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.8 });
+const rimMat = new THREE.MeshStandardMaterial({ color: 0xcccccc, metalness: 0.9, roughness: 0.25 });
+const glassMat = new THREE.MeshStandardMaterial({ color: 0x101820, metalness: 0.1, roughness: 0.08, envMapIntensity: 1.4 });
+const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2b0, emissiveIntensity: 0.9 });
+const tailMat = new THREE.MeshStandardMaterial({ color: 0x330000, emissive: 0xff2200, emissiveIntensity: 0.9 });
+
 function buildCarMesh(color) {
   const g = new THREE.Group();
-  const bodyMat = new THREE.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.45 });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.9, 4.4), bodyMat);
-  body.position.y = 0.8; body.castShadow = true;
-  g.add(body);
-  const cabin = new THREE.Mesh(
-    new THREE.BoxGeometry(1.7, 0.8, 2.2),
-    new THREE.MeshStandardMaterial({ color: 0x18242e, metalness: 0.2, roughness: 0.3 })
-  );
-  cabin.position.set(0, 1.45, -0.2); cabin.castShadow = true;
-  g.add(cabin);
-  // Räder
-  const wheelGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.4, 12);
-  const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
-  const wpos = [[-1.05, 0.55, 1.4], [1.05, 0.55, 1.4], [-1.05, 0.55, -1.4], [1.05, 0.55, -1.4]];
+  // glänzender Autolack mit Reflexionen aus der Environment-Map
+  const bodyMat = new THREE.MeshStandardMaterial({ color, metalness: 0.6, roughness: 0.28, envMapIntensity: 1.2 });
+
+  // Unterbau
+  const lower = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.55, 4.4), bodyMat);
+  lower.position.y = 0.62; lower.castShadow = true; g.add(lower);
+  // Motorhaube / Kofferraum (etwas schmaler oben → angedeutete Form)
+  const upper = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.45, 4.0), bodyMat);
+  upper.position.y = 1.0; upper.castShadow = true; g.add(upper);
+  // Kabinendach
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.7, 2.0), bodyMat);
+  cabin.position.set(0, 1.55, -0.25); cabin.castShadow = true; g.add(cabin);
+  // Verglasung (Front/Heck/Seiten als ein etwas größerer dunkler Block darunter)
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.62, 2.1), glassMat);
+  glass.position.set(0, 1.5, -0.2); g.add(glass);
+
+  // Räder mit Felgen
+  const wpos = [[-1.02, 0.55, 1.4], [1.02, 0.55, 1.4], [-1.02, 0.55, -1.4], [1.02, 0.55, -1.4]];
   for (const [x, y, z] of wpos) {
-    const w = new THREE.Mesh(wheelGeo, wheelMat);
-    w.rotation.z = Math.PI / 2;
-    w.position.set(x, y, z); w.castShadow = true;
-    g.add(w);
+    const tire = new THREE.Mesh(wheelGeo, tireMat);
+    tire.rotation.z = Math.PI / 2; tire.position.set(x, y, z); tire.castShadow = true;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.42, 10), rimMat);
+    rim.rotation.z = Math.PI / 2; rim.position.set(x, y, z);
+    g.add(tire, rim);
   }
-  // Scheinwerfer
-  const lightMat = new THREE.MeshStandardMaterial({ color: 0xfff7c4, emissive: 0xfff2b0, emissiveIntensity: 0.6 });
-  for (const x of [-0.6, 0.6]) {
-    const l = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.25, 0.15), lightMat);
-    l.position.set(x, 0.8, 2.2);
-    g.add(l);
+  // Scheinwerfer vorne
+  for (const x of [-0.62, 0.62]) {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.12), headMat);
+    l.position.set(x, 0.85, 2.18); g.add(l);
+  }
+  // Rücklichter
+  for (const x of [-0.62, 0.62]) {
+    const l = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.12), tailMat);
+    l.position.set(x, 0.9, -2.18); g.add(l);
   }
   return g;
 }
