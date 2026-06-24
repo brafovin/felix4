@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>City Drive – Sammle Coins & fahr bessere Autos</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="game"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-box" id="coins-box">🪙 <span id="coins">0</span></div>
+      <div class="hud-box" id="speed-box"><span id="speed">0</span> km/h</div>
+      <div class="hud-box" id="car-box">🚗 <span id="car-name">Käfer</span></div>
+      <div class="hud-box" id="goal-box">🎯 <span id="goal-dist">0</span> m</div>
+    </div>
+
+    <!-- Minimap -->
+    <canvas id="minimap"></canvas>
+
+    <!-- Garage / Shop -->
+    <div id="garage" class="overlay hidden">
+      <div class="panel">
+        <h1>🏁 Garage</h1>
+        <p class="balance">Dein Guthaben: <strong>🪙 <span id="garage-coins">0</span></strong></p>
+        <div id="car-list"></div>
+        <button id="close-garage" class="btn">Weiterfahren (G)</button>
+      </div>
+    </div>
+
+    <!-- Start screen -->
+    <div id="start" class="overlay">
+      <div class="panel">
+        <h1>🚗 City Drive</h1>
+        <p>Fahr mit realistischen Autos durch die Stadt, sammle <strong>🪙 Coins</strong>,
+           weiche <strong>Hindernissen</strong> aus und erreiche das <strong>🎯 Ziel</strong>.
+           Mit deinen Coins kaufst du in der <strong>Garage</strong> bessere Autos!</p>
+        <div class="controls">
+          <div><span class="key">W</span> / <span class="key">↑</span> Gas</div>
+          <div><span class="key">S</span> / <span class="key">↓</span> Bremse / Rückwärts</div>
+          <div><span class="key">A</span> <span class="key">D</span> / <span class="key">←</span> <span class="key">→</span> Lenken</div>
+          <div><span class="key">Leertaste</span> Handbremse</div>
+          <div><span class="key">G</span> Garage öffnen</div>
+        </div>
+        <button id="start-btn" class="btn">Los geht's!</button>
+      </div>
+    </div>
+
+    <!-- Goal reached toast -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Mobile controls -->
+    <div id="touch-controls" class="hidden">
+      <div class="touch-left">
+        <button class="tbtn" data-key="left">◀</button>
+        <button class="tbtn" data-key="right">▶</button>
+      </div>
+      <div class="touch-right">
+        <button class="tbtn" data-key="up">▲</button>
+        <button class="tbtn" data-key="down">▼</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
